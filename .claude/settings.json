@@ -1,0 +1,18 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/client/*) \"$CLAUDE_PROJECT_DIR\"/client/node_modules/.bin/prettier --write --ignore-unknown \"$f\" >/dev/null 2>&1 || true ;; esac"
+                    }
+                ]
+            }
+        ]
+    },
+    "env": {
+        "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    }
+}

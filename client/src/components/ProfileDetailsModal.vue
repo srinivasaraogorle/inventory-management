@@ -7,7 +7,7 @@
             <h3 class="modal-title">{{ t('profileDetails.title') }}</h3>
             <button class="close-button" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
             </button>
           </div>
@@ -68,6 +68,7 @@
 <script setup>
 import { useAuth } from '../composables/useAuth'
 import { useI18n } from '../composables/useI18n'
+import { parseLocalDate } from '../utils/date'
 
 const { currentUser, getInitials } = useAuth()
 const { t, currentLocale } = useI18n()
@@ -86,7 +87,8 @@ const close = () => {
 }
 
 const formatDate = (dateString) => {
-  const date = new Date(dateString)
+  const date = parseLocalDate(dateString)
+  if (!date) return t('common.notAvailable')
   const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
   return date.toLocaleDateString(locale, {
     year: 'numeric',

@@ -6,12 +6,14 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '在庫補充',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
 
   // Dashboard
   dashboard: {
+    loadError: 'ダッシュボードデータの読み込みに失敗しました',
     title: '概要',
     kpi: {
       title: '主要業績評価指標',
@@ -55,7 +57,10 @@ export default {
       daysDelayed: '遅延日数',
       priority: '優先度',
       unitsShort: '単位不足',
-      days: '日'
+      days: '日',
+      actions: '操作',
+      createPO: '発注書を作成',
+      viewPO: '発注書を表示'
     },
     topProducts: {
       title: '収益別トップ製品',
@@ -74,12 +79,14 @@ export default {
 
   // Inventory
   inventory: {
+    loadError: '在庫の読み込みに失敗しました',
     title: '在庫',
     description: 'すべての在庫品目の追跡と管理',
     stockLevels: '在庫レベル',
     skus: 'SKU',
     searchPlaceholder: '品目名で検索...',
     clearSearch: '検索をクリア',
+    exportCsv: 'CSVエクスポート',
     totalItems: '総品目数',
     totalValue: '総価値',
     lowStockItems: '在庫僅少品目',
@@ -103,8 +110,16 @@ export default {
 
   // Orders
   orders: {
+    loadError: '注文の読み込みに失敗しました',
+    itemsCountOne: '{count}件',
     title: '注文',
     description: '顧客注文の表示と管理',
+    submitted: {
+      title: '提出済み注文',
+      empty: '提出された補充注文はまだありません。',
+      loadError: '提出済み注文の読み込みに失敗しました',
+      leadTime: 'リードタイム'
+    },
     allOrders: 'すべての注文',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
@@ -131,6 +146,7 @@ export default {
 
   // Finance/Spending
   finance: {
+    loadError: '財務データの読み込みに失敗しました',
     title: '財務ダッシュボード',
     description: '収益、コスト、財務パフォーマンスの追跡',
     totalRevenue: '総収益',
@@ -158,6 +174,7 @@ export default {
       ofTotal: '全体の'
     },
     transactions: {
+      detailsTitle: '取引の詳細',
       title: '最近の取引',
       id: 'ID',
       description: '説明',
@@ -169,12 +186,14 @@ export default {
 
   // Demand Forecast
   demand: {
+    loadError: '需要予測の読み込みに失敗しました',
     title: '需要予測',
     description: '需要動向の分析と将来のニーズの予測',
     increasingDemand: '需要増加',
     stableDemand: '需要安定',
     decreasingDemand: '需要減少',
     itemsCount: '{count}件',
+    itemCountOne: '{count}件',
     more: 'さらに...',
     demandForecasts: '需要予測',
     table: {
@@ -185,6 +204,40 @@ export default {
       change: '変化',
       trend: 'トレンド',
       period: '期間'
+    }
+  },
+
+  // Restocking
+  restocking: {
+    title: '在庫補充',
+    description: '予算を設定し、需要の伸びに対応する在庫を発注します。',
+    filtersNote: '需要予測には倉庫とカテゴリがないため、共通フィルターは適用されません。',
+    budgetLabel: '利用可能な予算',
+    budget: '予算',
+    orderCost: '注文金額',
+    remaining: '残額',
+    longestLeadTime: '最長リードタイム',
+    recommended: '推奨品目',
+    empty: 'この予算内で発注できる品目がありません。予算を増やすと推奨品目が表示されます。',
+    partial: '一部: {needed}中{quantity}',
+    placeOrder: '注文する',
+    placing: '注文中...',
+    success: '注文 {number} を提出しました。',
+    viewOrders: '注文画面で確認',
+    loadError: '推奨品目の読み込みに失敗しました',
+    submitError: '注文に失敗しました',
+    retry: '再試行',
+    days: '{count}日',
+    table: {
+      item: '品目',
+      sku: 'SKU',
+      trend: '傾向',
+      currentDemand: '現在の需要',
+      forecast: '予測',
+      quantity: '発注数',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
     }
   },
 
@@ -200,6 +253,7 @@ export default {
 
   // Statuses
   status: {
+    submitted: '提出済み',
     delivered: '配達済み',
     shipped: '出荷済み',
     processing: '処理中',
@@ -295,6 +349,11 @@ export default {
 
   // Tasks Modal
   tasks: {
+    errors: {
+      add: 'タスクの追加に失敗しました。もう一度お試しください。',
+      toggle: 'タスクの更新に失敗しました。もう一度お試しください。',
+      delete: 'タスクの削除に失敗しました。もう一度お試しください。'
+    },
     title: 'マイタスク',
     taskTitle: 'タスク名',
     taskTitlePlaceholder: 'タスク名を入力...',
@@ -311,8 +370,53 @@ export default {
     selectLanguage: '言語を選択'
   },
 
+  // Purchase Orders
+  purchaseOrder: {
+    createTitle: '発注書の作成',
+    viewTitle: '発注書の詳細',
+    sku: 'SKU',
+    orderId: '注文ID',
+    quantityNeeded: '必要数',
+    quantityAvailable: '在庫数',
+    shortage: '不足数',
+    daysDelayed: '遅延日数',
+    supplierName: '仕入先名',
+    quantity: '数量',
+    unitCost: '単価',
+    unitCostUsd: '単価（米ドル）',
+    convertedUnitCost: '約 {amount}',
+    totalCost: '合計金額',
+    expectedDeliveryDate: '納品予定日',
+    notes: '備考（任意）',
+    noNotes: 'なし',
+    poNumber: '発注番号',
+    status: 'ステータス',
+    createdDate: '作成日',
+    notAvailable: '該当なし',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    statuses: {
+      pending: '保留中'
+    },
+    errors: {
+      itemNotFound: 'このバックログ項目は存在しません。',
+      duplicate: 'この品目の発注書はすでに存在します。表示するにはページを再読み込みしてください。',
+      validation: '入力内容を確認してください：',
+      createFailed: '発注書の作成に失敗しました。もう一度お試しください。',
+      notFound: 'この品目の発注書は見つかりませんでした。',
+      loadFailed: '発注書の読み込みに失敗しました。'
+    }
+  },
+
+  // Backlog
+  backlog: {
+    loadError: 'バックログの読み込みに失敗しました'
+  },
+
   // Common
   common: {
+    retry: '再試行',
+    notAvailable: '該当なし',
     loading: '読み込み中...',
     error: 'エラー',
     noData: 'データがありません',
@@ -328,6 +432,13 @@ export default {
 
   // Product Names
   productNames: {
+    'Industrial Widget Type A': '産業用ウィジェットA型',
+    'Steel Bearing Assembly': '鋼製ベアリング組立品',
+    'High-Temperature Gasket': '耐熱ガスケット',
+    'Electric Motor 5HP': '電動モーター5HP',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Pressure Relief Valve': '圧力逃し弁',
+    'Logic Controller Board': 'ロジックコントローラー基板',
     'Single Layer PCB Assembly': '単層PCB組立',
     'Dual Layer PCB Assembly': '二層PCB組立',
     'Multi Layer PCB Assembly': '多層PCB組立',

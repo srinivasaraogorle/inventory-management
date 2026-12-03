@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <LoadError v-else-if="error" :message="t('demand.loadError')" @retry="loadForecasts" />
     <div v-else>
       <div class="demand-trend-cards">
         <div class="trend-card increasing-card">
@@ -14,13 +14,13 @@
             <div class="trend-icon">↑</div>
             <div>
               <div class="trend-label">{{ t('demand.increasingDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('increasing').length }) }}</div>
+              <div class="trend-count">{{ formatItemCount(getForecastsByTrend('increasing').length) }}</div>
             </div>
           </div>
           <div class="trend-items">
             <div v-for="item in getForecastsByTrend('increasing').slice(0, 5)" :key="item.id" class="trend-item">
               <span class="item-name">{{ item.item_name }}</span>
-              <span class="item-change">+{{ getChangePercent(item) }}%</span>
+              <span class="item-change">{{ getChangePercent(item) }}%</span>
             </div>
             <div v-if="getForecastsByTrend('increasing').length > 5" class="more-items">
               +{{ getForecastsByTrend('increasing').length - 5 }} {{ t('demand.more') }}
@@ -33,7 +33,7 @@
             <div class="trend-icon">→</div>
             <div>
               <div class="trend-label">{{ t('demand.stableDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('stable').length }) }}</div>
+              <div class="trend-count">{{ formatItemCount(getForecastsByTrend('stable').length) }}</div>
             </div>
           </div>
           <div class="trend-items">
@@ -52,7 +52,7 @@
             <div class="trend-icon">↓</div>
             <div>
               <div class="trend-label">{{ t('demand.decreasingDemand') }}</div>
-              <div class="trend-count">{{ t('demand.itemsCount', { count: getForecastsByTrend('decreasing').length }) }}</div>
+              <div class="trend-count">{{ formatItemCount(getForecastsByTrend('decreasing').length) }}</div>
             </div>
           </div>
           <div class="trend-items">
@@ -86,14 +86,16 @@
             </thead>
             <tbody>
               <tr v-for="forecast in forecasts" :key="forecast.id">
-                <td><strong>{{ forecast.item_sku }}</strong></td>
+                <td>
+                  <strong>{{ forecast.item_sku }}</strong>
+                </td>
                 <td>{{ forecast.item_name }}</td>
                 <td>{{ forecast.current_demand }}</td>
-                <td><strong>{{ forecast.forecasted_demand }}</strong></td>
                 <td>
-                  <span :style="{ color: getChangeColor(forecast) }">
-                    {{ getChangePercent(forecast) }}%
-                  </span>
+                  <strong>{{ forecast.forecasted_demand }}</strong>
+                </td>
+                <td>
+                  <span :style="{ color: getChangeColor(forecast) }"> {{ getChangePercent(forecast) }}% </span>
                 </td>
                 <td>
                   <span :class="['badge', forecast.trend]">
@@ -115,13 +117,16 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { useLatestLoad } from '../composables/useLatestLoad'
+import LoadError from '../components/LoadError.vue'
 
 export default {
   name: 'Demand',
+  components: {
+    LoadError
+  },
   setup() {
     const { t } = useI18n()
-    const loading = ref(true)
-    const error = ref(null)
     const allForecasts = ref([])
     const inventoryItems = ref([])
 
@@ -135,31 +140,24 @@ export default {
       }
 
       // Get SKUs of items that match the filters
-      const validSkus = new Set(inventoryItems.value.map(item => item.sku))
-      return allForecasts.value.filter(f => validSkus.has(f.item_sku))
+      const validSkus = new Set(inventoryItems.value.map((item) => item.sku))
+      return allForecasts.value.filter((f) => validSkus.has(f.item_sku))
     })
 
-    const loadForecasts = async () => {
-      try {
-        loading.value = true
-        const filters = getCurrentFilters()
-
-        const [forecastsData, inventoryData] = await Promise.all([
-          api.getDemandForecasts(),
-          api.getInventory({
-            warehouse: filters.warehouse,
-            category: filters.category
-          })
-        ])
-
+    const {
+      loading,
+      error,
+      load: loadForecasts
+    } = useLatestLoad(
+      () => {
+        const { warehouse, category } = getCurrentFilters()
+        return Promise.all([api.getDemandForecasts(), api.getInventory({ warehouse, category })])
+      },
+      ([forecastsData, inventoryData]) => {
         allForecasts.value = forecastsData
         inventoryItems.value = inventoryData
-      } catch (err) {
-        error.value = 'Failed to load demand forecasts: ' + err.message
-      } finally {
-        loading.value = false
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedLocation, selectedCategory], () => {
@@ -167,13 +165,18 @@ export default {
     })
 
     const getForecastsByTrend = (trend) => {
-      return forecasts.value.filter(f => f.trend === trend)
+      return forecasts.value.filter((f) => f.trend === trend)
     }
 
     const getChangePercent = (forecast) => {
-      const change = ((forecast.forecasted_demand - forecast.current_demand) / forecast.current_demand * 100).toFixed(1)
+      const change = (((forecast.forecasted_demand - forecast.current_demand) / forecast.current_demand) * 100).toFixed(
+        1
+      )
       return change > 0 ? `+${change}` : change
     }
+
+    // t() has no plural support, so a count of exactly one needs its own key
+    const formatItemCount = (count) => t(count === 1 ? 'demand.itemCountOne' : 'demand.itemsCount', { count })
 
     const getChangeColor = (forecast) => {
       const change = forecast.forecasted_demand - forecast.current_demand
@@ -213,9 +216,11 @@ export default {
       t,
       loading,
       error,
+      loadForecasts,
       forecasts,
       getForecastsByTrend,
       getChangePercent,
+      formatItemCount,
       getChangeColor,
       translatePeriod
     }

@@ -6,30 +6,45 @@
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <LoadError v-else-if="error" :message="t('inventory.loadError')" @retry="loadInventory" />
     <div v-else>
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">{{ t('inventory.stockLevels') }} ({{ filteredItems.length }} {{ t('inventory.skus') }})</h3>
-          <div class="search-box">
-            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
-            </svg>
-            <input
-              v-model="searchQuery"
-              type="text"
-              :placeholder="t('inventory.searchPlaceholder')"
-              class="search-input"
-            />
-            <button
-              v-if="searchQuery"
-              @click="searchQuery = ''"
-              class="clear-search"
-              :title="t('inventory.clearSearch')"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+          <h3 class="card-title">
+            {{ t('inventory.stockLevels') }} ({{ filteredItems.length }} {{ t('inventory.skus') }})
+          </h3>
+          <div class="header-actions">
+            <div class="search-box">
+              <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                  clip-rule="evenodd"
+                />
               </svg>
+              <input
+                v-model="searchQuery"
+                type="text"
+                :placeholder="t('inventory.searchPlaceholder')"
+                class="search-input"
+              />
+              <button
+                v-if="searchQuery"
+                @click="searchQuery = ''"
+                class="clear-search"
+                :title="t('inventory.clearSearch')"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+              </button>
+            </div>
+            <button type="button" class="export-button" :disabled="filteredItems.length === 0" @click="exportCsv">
+              {{ t('inventory.exportCsv') }}
             </button>
           </div>
         </div>
@@ -49,19 +64,20 @@
               </tr>
             </thead>
             <tbody>
-              <tr
-                v-for="item in filteredItems"
-                :key="item.id"
-                class="clickable-row"
-                @click="showItemDetail(item)"
-              >
-                <td><strong>{{ item.sku }}</strong></td>
+              <tr v-for="item in filteredItems" :key="item.id" class="clickable-row" @click="showItemDetail(item)">
+                <td>
+                  <strong>{{ item.sku }}</strong>
+                </td>
                 <td>{{ translateProductName(item.name) }}</td>
                 <td>{{ translateCategory(item.category) }}</td>
-                <td><strong>{{ item.quantity_on_hand }}</strong></td>
+                <td>
+                  <strong>{{ item.quantity_on_hand }}</strong>
+                </td>
                 <td>{{ item.reorder_point }}</td>
-                <td>{{ currencySymbol }}{{ item.unit_cost.toFixed(2) }}</td>
-                <td><strong>{{ currencySymbol }}{{ (item.quantity_on_hand * item.unit_cost).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</strong></td>
+                <td>{{ formatMoney(item.unit_cost) }}</td>
+                <td>
+                  <strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong>
+                </td>
                 <td>{{ translateWarehouse(item.location) }}</td>
                 <td>
                   <span :class="['badge', getStockStatusClass(item)]">
@@ -75,11 +91,7 @@
       </div>
     </div>
 
-    <InventoryDetailModal
-      :is-open="showItemModal"
-      :inventory-item="selectedItem"
-      @close="showItemModal = false"
-    />
+    <InventoryDetailModal :is-open="showItemModal" :inventory-item="selectedItem" @close="showItemModal = false" />
   </div>
 </template>
 
@@ -89,21 +101,23 @@ import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
+import LoadError from '../components/LoadError.vue'
+import { useLatestLoad } from '../composables/useLatestLoad'
+import { formatCurrencyWithDecimals } from '../utils/currency'
+import { buildCsv, downloadCsv, fixedDecimal, formatLocalDate } from '../utils/csv'
 
 export default {
   name: 'Inventory',
   components: {
-    InventoryDetailModal
+    InventoryDetailModal,
+    LoadError
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    // Takes a USD amount and shows it in the display currency
+    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 
-    const loading = ref(true)
-    const error = ref(null)
     const items = ref([])
     const searchQuery = ref('')
 
@@ -115,7 +129,7 @@ export default {
     const { selectedLocation, selectedCategory, getCurrentFilters } = useFilters()
 
     // Stock status order for sorting (using status keys)
-    const STATUS_ORDER = { 'lowStock': 0, 'adequate': 1, 'inStock': 2 }
+    const STATUS_ORDER = { lowStock: 0, adequate: 1, inStock: 2 }
 
     // Get stock status key (for sorting and translation)
     const getStockStatusKey = (item) => {
@@ -135,8 +149,9 @@ export default {
       // Apply search filter if query exists
       if (searchQuery.value.trim()) {
         const query = searchQuery.value.toLowerCase().trim()
-        filtered = filtered.filter(item =>
-          item.name.toLowerCase().includes(query)
+        // Match the English name as well as the name shown in the current language
+        filtered = filtered.filter((item) =>
+          [item.name, translateProductName(item.name)].some((name) => name.toLowerCase().includes(query))
         )
       }
 
@@ -149,21 +164,20 @@ export default {
       })
     })
 
-    const loadInventory = async () => {
-      try {
-        loading.value = true
-        const filters = getCurrentFilters()
+    const {
+      loading,
+      error,
+      load: loadInventory
+    } = useLatestLoad(
+      () => {
         // Inventory doesn't support month/status filters, only warehouse and category
-        items.value = await api.getInventory({
-          warehouse: filters.warehouse,
-          category: filters.category
-        })
-      } catch (err) {
-        error.value = 'Failed to load inventory: ' + err.message
-      } finally {
-        loading.value = false
+        const { warehouse, category } = getCurrentFilters()
+        return api.getInventory({ warehouse, category })
+      },
+      (data) => {
+        items.value = data
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedLocation, selectedCategory], () => {
@@ -188,9 +202,9 @@ export default {
     const translateCategory = (category) => {
       const categoryMap = {
         'Circuit Boards': t('categories.circuitBoards'),
-        'Sensors': t('categories.sensors'),
-        'Actuators': t('categories.actuators'),
-        'Controllers': t('categories.controllers'),
+        Sensors: t('categories.sensors'),
+        Actuators: t('categories.actuators'),
+        Controllers: t('categories.controllers'),
         'Power Supplies': t('categories.powerSupplies')
       }
       return categoryMap[category] || category
@@ -199,6 +213,36 @@ export default {
     const showItemDetail = (item) => {
       selectedItem.value = item
       showItemModal.value = true
+    }
+
+    // Export the rows exactly as shown (filters, search and sort order), with the table's translations
+    const exportCsv = () => {
+      const table = (key) => t(`inventory.table.${key}`)
+      // Inventory amounts are stored in USD and exported unconverted, so label them USD in every locale
+      const usd = (key) => `${table(key)} (USD)`
+      const headers = [
+        table('sku'),
+        table('itemName'),
+        table('category'),
+        table('quantityOnHand'),
+        table('reorderPoint'),
+        usd('unitCost'),
+        usd('totalValue'),
+        table('location'),
+        table('status')
+      ]
+      const rows = filteredItems.value.map((item) => [
+        item.sku,
+        translateProductName(item.name),
+        translateCategory(item.category),
+        item.quantity_on_hand,
+        item.reorder_point,
+        fixedDecimal(item.unit_cost),
+        fixedDecimal(item.quantity_on_hand * item.unit_cost),
+        translateWarehouse(item.location),
+        getStockStatus(item)
+      ])
+      downloadCsv(`inventory-${formatLocalDate()}.csv`, buildCsv(headers, rows))
     }
 
     onMounted(loadInventory)
@@ -216,7 +260,9 @@ export default {
       showItemModal,
       selectedItem,
       showItemDetail,
-      currencySymbol,
+      exportCsv,
+      formatMoney,
+      loadInventory,
       translateProductName,
       translateWarehouse
     }
@@ -252,6 +298,35 @@ export default {
   font-weight: 600;
   color: #0f172a;
   margin: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.export-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #0f172a;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.export-button:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.export-button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
 }
 
 .search-box {

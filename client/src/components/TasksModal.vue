@@ -7,7 +7,7 @@
             <h3 class="modal-title">{{ t('tasks.title') }}</h3>
             <button class="close-button" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
             </button>
           </div>
@@ -24,6 +24,7 @@
                     type="text"
                     :placeholder="t('tasks.taskTitlePlaceholder')"
                     class="task-input"
+                    :disabled="adding"
                     @keyup.enter="handleAddTask"
                   />
                 </div>
@@ -32,11 +33,7 @@
               <div class="form-row">
                 <div class="form-group">
                   <label for="task-priority">{{ t('tasks.priority') }}</label>
-                  <select
-                    id="task-priority"
-                    v-model="newTask.priority"
-                    class="task-select"
-                  >
+                  <select id="task-priority" v-model="newTask.priority" class="task-select" :disabled="adding">
                     <option value="high">{{ t('priority.high') }}</option>
                     <option value="medium">{{ t('priority.medium') }}</option>
                     <option value="low">{{ t('priority.low') }}</option>
@@ -50,16 +47,23 @@
                     v-model="newTask.dueDate"
                     type="date"
                     class="task-input"
+                    :disabled="adding"
                   />
                 </div>
 
                 <div class="form-group-btn">
-                  <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
+                  <button
+                    @click="handleAddTask"
+                    class="task-add-btn"
+                    :disabled="adding || !newTask.title.trim() || !newTask.dueDate"
+                  >
                     {{ t('tasks.addTask') }}
                   </button>
                 </div>
               </div>
             </div>
+
+            <div v-if="error" class="task-error" role="alert">{{ t(error) }}</div>
 
             <div class="tasks-divider"></div>
 
@@ -80,14 +84,12 @@
                     <input
                       type="checkbox"
                       :checked="task.status === 'completed'"
-                      @change="$emit('toggle-task', task.id)"
+                      @change="handleCheckboxChange($event, task)"
                       class="task-checkbox"
                     />
                     <span class="task-title" @click="$emit('toggle-task', task.id)">{{ task.title }}</span>
                   </div>
-                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" title="Delete task">
-                    ×
-                  </button>
+                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" title="Delete task">×</button>
                 </div>
 
                 <div class="task-footer">
@@ -96,8 +98,13 @@
                   </span>
                   <div class="task-due-date">
                     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                      <rect x="2" y="3" width="10" height="9" rx="1" stroke="currentColor" stroke-width="1.2"/>
-                      <path d="M4.5 1.5V4.5M9.5 1.5V4.5M2 6H12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+                      <rect x="2" y="3" width="10" height="9" rx="1" stroke="currentColor" stroke-width="1.2" />
+                      <path
+                        d="M4.5 1.5V4.5M9.5 1.5V4.5M2 6H12"
+                        stroke="currentColor"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                      />
                     </svg>
                     {{ formatDueDate(task.dueDate) }}
                   </div>
@@ -121,6 +128,7 @@
 <script>
 import { ref, computed } from 'vue'
 import { useI18n } from '../composables/useI18n'
+import { parseLocalDate, daysFromToday } from '../utils/date'
 
 export default {
   name: 'TasksModal',
@@ -132,6 +140,11 @@ export default {
     tasks: {
       type: Array,
       default: () => []
+    },
+    // Translation key of the last failed task action, if any
+    error: {
+      type: String,
+      default: null
     }
   },
   emits: ['close', 'add-task', 'delete-task', 'toggle-task'],
@@ -152,30 +165,36 @@ export default {
       emit('close')
     }
 
+    // True while an add request is running; blocks double submits via Enter or the button
+    const adding = ref(false)
+
     const handleAddTask = () => {
-      if (newTask.value.title.trim() && newTask.value.dueDate) {
-        emit('add-task', {
-          title: newTask.value.title.trim(),
-          priority: newTask.value.priority,
-          dueDate: newTask.value.dueDate
-        })
-        newTask.value = {
-          title: '',
-          priority: 'medium',
-          dueDate: ''
-        }
+      if (adding.value || !newTask.value.title.trim() || !newTask.value.dueDate) return
+      adding.value = true
+      const taskData = {
+        title: newTask.value.title.trim(),
+        priority: newTask.value.priority,
+        dueDate: newTask.value.dueDate
       }
+      // The parent reports the outcome through the callback. The form is only cleared on
+      // success, so nothing the user typed is lost when the request fails.
+      emit('add-task', taskData, (succeeded) => {
+        adding.value = false
+        if (succeeded) newTask.value = { title: '', priority: 'medium', dueDate: '' }
+      })
+    }
+
+    // The browser flips the box on click, before the request has succeeded. Put it back so it
+    // only changes when the task itself does; otherwise a failed toggle leaves it wrong.
+    const handleCheckboxChange = (event, task) => {
+      event.target.checked = task.status === 'completed'
+      emit('toggle-task', task.id)
     }
 
     const formatDueDate = (dateString) => {
-      const date = new Date(dateString)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const dueDate = new Date(date)
-      dueDate.setHours(0, 0, 0, 0)
-
-      const diffTime = dueDate - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      const date = parseLocalDate(dateString)
+      if (!date) return t('common.notAvailable')
+      const diffDays = daysFromToday(date)
 
       const isJapanese = currentLocale.value === 'ja'
 
@@ -189,20 +208,17 @@ export default {
       return date.toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
-        year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
+        year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
       })
     }
 
     const getStatusClass = (dueDate, status) => {
       if (status === 'completed') return 'completed'
 
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      const due = new Date(dueDate)
-      due.setHours(0, 0, 0, 0)
-
-      const diffTime = due - today
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+      const due = parseLocalDate(dueDate)
+      // An unreadable date cannot be judged overdue or urgent
+      if (!due) return 'upcoming'
+      const diffDays = daysFromToday(due)
 
       if (diffDays < 0) return 'overdue'
       if (diffDays <= 1) return 'urgent'
@@ -222,9 +238,9 @@ export default {
 
     const translatePriority = (priority) => {
       const priorityMap = {
-        'high': t('priority.high'),
-        'medium': t('priority.medium'),
-        'low': t('priority.low')
+        high: t('priority.high'),
+        medium: t('priority.medium'),
+        low: t('priority.low')
       }
       return priorityMap[priority] || priority
     }
@@ -232,9 +248,11 @@ export default {
     return {
       t,
       newTask,
+      adding,
       sortedTasks,
       close,
       handleAddTask,
+      handleCheckboxChange,
       formatDueDate,
       getStatusClass,
       getStatusText,
@@ -245,6 +263,16 @@ export default {
 </script>
 
 <style scoped>
+.task-error {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  color: #991b1b;
+  font-size: 0.875rem;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -404,7 +432,9 @@ label {
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
   white-space: nowrap;
   height: fit-content;
 }
