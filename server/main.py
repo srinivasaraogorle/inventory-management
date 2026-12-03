@@ -2,9 +2,11 @@ from datetime import date, datetime, timedelta
 from itertools import count
 from threading import Lock
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from typing import Annotated, List, Literal, Optional
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders, restocking_orders, tasks
 
 app = FastAPI(title="Factory Inventory Management System")
@@ -57,6 +59,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request, exc: RequestValidationError):
+    """Report validation errors without echoing the rejected value"""
+    # The default handler includes the input, and values such as NaN, Infinity or a lone
+    # surrogate cannot be written as JSON, which turned a 422 into a 500
+    detail = [{"type": e["type"], "loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 # Data models
 class InventoryItem(BaseModel):
@@ -121,13 +131,24 @@ class PurchaseOrder(BaseModel):
 # Text that must still have content after surrounding whitespace is removed
 NonBlankStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
+def require_encodable(value: str) -> str:
+    """Reject text, such as a lone surrogate, that cannot be written back out as JSON"""
+    # Accepting it would store a record that makes every later response containing it fail
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("Text contains invalid characters")
+    return value
+
+EncodableStr = Annotated[str, AfterValidator(require_encodable)]
+
 class CreatePurchaseOrderRequest(BaseModel):
-    backlog_item_id: str
+    backlog_item_id: EncodableStr
     supplier_name: NonBlankStr
     quantity: int = Field(gt=0)
     unit_cost: float = Field(gt=0, allow_inf_nan=False)
     expected_delivery_date: date
-    notes: Optional[str] = None
+    notes: Optional[EncodableStr] = None
 
 class Task(BaseModel):
     id: str
@@ -149,6 +170,8 @@ purchase_order_lock = Lock()
 # keeps them distinct from the integer ids of the tasks built into the frontend, which the UI
 # tells apart by id alone.
 task_numbers = count(1)
+# Sync endpoints run in a thread pool, so finding a task and changing it must not interleave
+task_lock = Lock()
 
 class RestockingRecommendation(BaseModel):
     sku: str
@@ -363,15 +386,17 @@ def create_task(request: CreateTaskRequest):
 @app.patch("/api/tasks/{task_id}", response_model=Task)
 def toggle_task(task_id: str):
     """Switch a task between pending and completed"""
-    task = find_task(task_id)
-    task["status"] = "completed" if task["status"] == "pending" else "pending"
+    with task_lock:
+        task = find_task(task_id)
+        task["status"] = "completed" if task["status"] == "pending" else "pending"
     return task
 
 @app.delete("/api/tasks/{task_id}", response_model=Task)
 def delete_task(task_id: str):
     """Delete a task and return it"""
-    task = find_task(task_id)
-    tasks.remove(task)
+    with task_lock:
+        task = find_task(task_id)
+        tasks.remove(task)
     return task
 
 @app.get("/api/restocking/recommendations", response_model=RestockingRecommendations)
