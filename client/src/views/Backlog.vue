@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="loading" class="loading">Loading backlog...</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <LoadError v-else-if="error" :message="t('backlog.loadError')" @retry="loadBacklog" />
     <div v-else>
       <div class="stats-grid">
         <div class="stat-card danger">
@@ -31,8 +31,8 @@
         <div class="card-header">
           <h3 class="card-title">Backlog Items</h3>
         </div>
-        <div v-if="backlogItems.length === 0" style="padding: 3rem; text-align: center;">
-          <p style="font-size: 1.125rem; color: #10b981; font-weight: 600;">
+        <div v-if="backlogItems.length === 0" style="padding: 3rem; text-align: center">
+          <p style="font-size: 1.125rem; color: #10b981; font-weight: 600">
             ✓ No backlog items - all orders can be fulfilled!
           </p>
         </div>
@@ -52,15 +52,17 @@
             </thead>
             <tbody>
               <tr v-for="item in backlogItems" :key="item.id">
-                <td><strong>{{ item.order_id }}</strong></td>
-                <td><strong>{{ item.item_sku }}</strong></td>
+                <td>
+                  <strong>{{ item.order_id }}</strong>
+                </td>
+                <td>
+                  <strong>{{ item.item_sku }}</strong>
+                </td>
                 <td>{{ item.item_name }}</td>
                 <td>{{ item.quantity_needed }}</td>
                 <td>{{ item.quantity_available }}</td>
                 <td>
-                  <span class="badge danger">
-                    {{ item.quantity_needed - item.quantity_available }} units short
-                  </span>
+                  <span class="badge danger"> {{ item.quantity_needed - item.quantity_available }} units short </span>
                 </td>
                 <td>
                   <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b' }">
@@ -85,12 +87,17 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
+import { useI18n } from '../composables/useI18n'
+import { useLatestLoad } from '../composables/useLatestLoad'
+import LoadError from '../components/LoadError.vue'
 
 export default {
   name: 'Backlog',
+  components: {
+    LoadError
+  },
   setup() {
-    const loading = ref(true)
-    const error = ref(null)
+    const { t } = useI18n()
     const allBacklogItems = ref([])
     const inventoryItems = ref([])
 
@@ -104,34 +111,27 @@ export default {
       }
 
       // Get SKUs of items that match the filters
-      const validSkus = new Set(inventoryItems.value.map(item => item.sku))
-      return allBacklogItems.value.filter(b => validSkus.has(b.item_sku))
+      const validSkus = new Set(inventoryItems.value.map((item) => item.sku))
+      return allBacklogItems.value.filter((b) => validSkus.has(b.item_sku))
     })
 
-    const loadBacklog = async () => {
-      try {
-        loading.value = true
-        const filters = getCurrentFilters()
-
-        const [backlogData, inventoryData] = await Promise.all([
-          api.getBacklog(),
-          api.getInventory({
-            warehouse: filters.warehouse,
-            category: filters.category
-          })
-        ])
-
+    const {
+      loading,
+      error,
+      load: loadBacklog
+    } = useLatestLoad(
+      () => {
+        const { warehouse, category } = getCurrentFilters()
+        return Promise.all([api.getBacklog(), api.getInventory({ warehouse, category })])
+      },
+      ([backlogData, inventoryData]) => {
         allBacklogItems.value = backlogData
         inventoryItems.value = inventoryData
-      } catch (err) {
-        error.value = 'Failed to load backlog: ' + err.message
-      } finally {
-        loading.value = false
       }
-    }
+    )
 
     const getBacklogByPriority = (priority) => {
-      return backlogItems.value.filter(item => item.priority === priority)
+      return backlogItems.value.filter((item) => item.priority === priority)
     }
 
     // Watch for filter changes and reload data
@@ -144,6 +144,8 @@ export default {
     return {
       loading,
       error,
+      t,
+      loadBacklog,
       backlogItems,
       getBacklogByPriority
     }

@@ -13,6 +13,7 @@ export default {
 
   // Dashboard
   dashboard: {
+    loadError: 'Failed to load dashboard data',
     title: 'Overview',
     kpi: {
       title: 'Key Performance Indicators',
@@ -78,6 +79,7 @@ export default {
 
   // Inventory
   inventory: {
+    loadError: 'Failed to load inventory',
     title: 'Inventory',
     description: 'Track and manage all inventory items',
     stockLevels: 'Stock Levels',
@@ -108,6 +110,8 @@ export default {
 
   // Orders
   orders: {
+    loadError: 'Failed to load orders',
+    itemsCountOne: '{count} item',
     title: 'Orders',
     description: 'View and manage customer orders',
     submitted: {
@@ -142,6 +146,7 @@ export default {
 
   // Finance/Spending
   finance: {
+    loadError: 'Failed to load financial data',
     title: 'Finance Dashboard',
     description: 'Track revenue, costs, and financial performance',
     totalRevenue: 'Total Revenue',
@@ -169,6 +174,7 @@ export default {
       ofTotal: 'of total'
     },
     transactions: {
+      detailsTitle: 'Transaction Details',
       title: 'Recent Transactions',
       id: 'ID',
       description: 'Description',
@@ -180,6 +186,7 @@ export default {
 
   // Demand Forecast
   demand: {
+    loadError: 'Failed to load demand forecasts',
     title: 'Demand Forecast',
     description: 'Analyze demand trends and forecasts',
     increasingDemand: 'Increasing Demand',
@@ -342,6 +349,11 @@ export default {
 
   // Tasks Modal
   tasks: {
+    errors: {
+      add: 'Failed to add the task. Please try again.',
+      toggle: 'Failed to update the task. Please try again.',
+      delete: 'Failed to delete the task. Please try again.'
+    },
     title: 'My Tasks',
     taskTitle: 'Task Title',
     taskTitlePlaceholder: 'Enter task title...',
@@ -396,8 +408,15 @@ export default {
     }
   },
 
+  // Backlog
+  backlog: {
+    loadError: 'Failed to load backlog'
+  },
+
   // Common
   common: {
+    retry: 'Retry',
+    notAvailable: 'N/A',
     loading: 'Loading...',
     error: 'Error',
     noData: 'No data available',

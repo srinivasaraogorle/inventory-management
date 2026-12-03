@@ -13,6 +13,7 @@ export default {
 
   // Dashboard
   dashboard: {
+    loadError: 'ダッシュボードデータの読み込みに失敗しました',
     title: '概要',
     kpi: {
       title: '主要業績評価指標',
@@ -78,6 +79,7 @@ export default {
 
   // Inventory
   inventory: {
+    loadError: '在庫の読み込みに失敗しました',
     title: '在庫',
     description: 'すべての在庫品目の追跡と管理',
     stockLevels: '在庫レベル',
@@ -108,6 +110,8 @@ export default {
 
   // Orders
   orders: {
+    loadError: '注文の読み込みに失敗しました',
+    itemsCountOne: '{count}件',
     title: '注文',
     description: '顧客注文の表示と管理',
     submitted: {
@@ -142,6 +146,7 @@ export default {
 
   // Finance/Spending
   finance: {
+    loadError: '財務データの読み込みに失敗しました',
     title: '財務ダッシュボード',
     description: '収益、コスト、財務パフォーマンスの追跡',
     totalRevenue: '総収益',
@@ -169,6 +174,7 @@ export default {
       ofTotal: '全体の'
     },
     transactions: {
+      detailsTitle: '取引の詳細',
       title: '最近の取引',
       id: 'ID',
       description: '説明',
@@ -180,6 +186,7 @@ export default {
 
   // Demand Forecast
   demand: {
+    loadError: '需要予測の読み込みに失敗しました',
     title: '需要予測',
     description: '需要動向の分析と将来のニーズの予測',
     increasingDemand: '需要増加',
@@ -342,6 +349,11 @@ export default {
 
   // Tasks Modal
   tasks: {
+    errors: {
+      add: 'タスクの追加に失敗しました。もう一度お試しください。',
+      toggle: 'タスクの更新に失敗しました。もう一度お試しください。',
+      delete: 'タスクの削除に失敗しました。もう一度お試しください。'
+    },
     title: 'マイタスク',
     taskTitle: 'タスク名',
     taskTitlePlaceholder: 'タスク名を入力...',
@@ -396,8 +408,15 @@ export default {
     }
   },
 
+  // Backlog
+  backlog: {
+    loadError: 'バックログの読み込みに失敗しました'
+  },
+
   // Common
   common: {
+    retry: '再試行',
+    notAvailable: '該当なし',
     loading: '読み込み中...',
     error: 'エラー',
     noData: 'データがありません',

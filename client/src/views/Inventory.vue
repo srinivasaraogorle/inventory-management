@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <LoadError v-else-if="error" :message="t('inventory.loadError')" @retry="loadInventory" />
     <div v-else>
       <div class="card">
         <div class="card-header">
@@ -74,17 +74,9 @@
                   <strong>{{ item.quantity_on_hand }}</strong>
                 </td>
                 <td>{{ item.reorder_point }}</td>
-                <td>{{ currencySymbol }}{{ item.unit_cost.toFixed(2) }}</td>
+                <td>{{ formatMoney(item.unit_cost) }}</td>
                 <td>
-                  <strong
-                    >{{ currencySymbol
-                    }}{{
-                      (item.quantity_on_hand * item.unit_cost).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                      })
-                    }}</strong
-                  >
+                  <strong>{{ formatMoney(item.quantity_on_hand * item.unit_cost) }}</strong>
                 </td>
                 <td>{{ translateWarehouse(item.location) }}</td>
                 <td>
@@ -109,22 +101,23 @@ import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import InventoryDetailModal from '../components/InventoryDetailModal.vue'
+import LoadError from '../components/LoadError.vue'
+import { useLatestLoad } from '../composables/useLatestLoad'
+import { formatCurrencyWithDecimals } from '../utils/currency'
 import { buildCsv, downloadCsv, fixedDecimal, formatLocalDate } from '../utils/csv'
 
 export default {
   name: 'Inventory',
   components: {
-    InventoryDetailModal
+    InventoryDetailModal,
+    LoadError
   },
   setup() {
     const { t, currentCurrency, translateProductName, translateWarehouse } = useI18n()
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    // Takes a USD amount and shows it in the display currency
+    const formatMoney = (amount) => formatCurrencyWithDecimals(amount, currentCurrency.value, 2)
 
-    const loading = ref(true)
-    const error = ref(null)
     const items = ref([])
     const searchQuery = ref('')
 
@@ -156,7 +149,10 @@ export default {
       // Apply search filter if query exists
       if (searchQuery.value.trim()) {
         const query = searchQuery.value.toLowerCase().trim()
-        filtered = filtered.filter((item) => item.name.toLowerCase().includes(query))
+        // Match the English name as well as the name shown in the current language
+        filtered = filtered.filter((item) =>
+          [item.name, translateProductName(item.name)].some((name) => name.toLowerCase().includes(query))
+        )
       }
 
       // Sort by stock status: Low Stock first, then Adequate, then In Stock
@@ -168,21 +164,20 @@ export default {
       })
     })
 
-    const loadInventory = async () => {
-      try {
-        loading.value = true
-        const filters = getCurrentFilters()
+    const {
+      loading,
+      error,
+      load: loadInventory
+    } = useLatestLoad(
+      () => {
         // Inventory doesn't support month/status filters, only warehouse and category
-        items.value = await api.getInventory({
-          warehouse: filters.warehouse,
-          category: filters.category
-        })
-      } catch (err) {
-        error.value = 'Failed to load inventory: ' + err.message
-      } finally {
-        loading.value = false
+        const { warehouse, category } = getCurrentFilters()
+        return api.getInventory({ warehouse, category })
+      },
+      (data) => {
+        items.value = data
       }
-    }
+    )
 
     // Watch for filter changes and reload data
     watch([selectedLocation, selectedCategory], () => {
@@ -266,7 +261,8 @@ export default {
       selectedItem,
       showItemDetail,
       exportCsv,
-      currencySymbol,
+      formatMoney,
+      loadInventory,
       translateProductName,
       translateWarehouse
     }

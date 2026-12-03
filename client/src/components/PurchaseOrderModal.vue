@@ -9,7 +9,7 @@
             </h3>
             <button type="button" class="close-button" :aria-label="t('common.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
             </button>
           </div>
@@ -159,6 +159,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrencyWithDecimals } from '../utils/currency'
+import { parseLocalDate } from '../utils/date'
 
 const props = defineProps({
   isOpen: {
@@ -205,21 +206,8 @@ const shortage = computed(() => {
   return Math.max(props.backlogItem.quantity_needed - props.backlogItem.quantity_available, 0)
 })
 
-// Parses the leading YYYY-MM-DD as a local calendar date. new Date('YYYY-MM-DD')
-// would read it as UTC midnight, which displays as the previous day west of UTC.
-// Returns null for malformed or impossible dates (e.g. 2026-02-31).
-const parseDate = (value) => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(value || '')
-  if (!match) return null
-  const [year, month, day] = match.slice(1).map(Number)
-  const date = new Date(year, month - 1, day)
-  // Date silently rolls out-of-range parts over, so compare them back
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null
-  return date
-}
-
 const formatDate = (value) => {
-  const date = parseDate(value)
+  const date = parseLocalDate(value)
   if (!date) return t('purchaseOrder.notAvailable')
   return date.toLocaleDateString(currentLocale.value === 'ja' ? 'ja-JP' : 'en-US', {
     year: 'numeric',
@@ -241,20 +229,19 @@ const unitCostValid = computed(() => {
   return Number.isFinite(cost) && cost > 0
 })
 
-const isValid = computed(() =>
-  form.supplierName.trim() !== '' &&
-  quantityValid.value &&
-  unitCostValid.value &&
-  parseDate(form.expectedDeliveryDate) !== null
+const isValid = computed(
+  () =>
+    form.supplierName.trim() !== '' &&
+    quantityValid.value &&
+    unitCostValid.value &&
+    parseLocalDate(form.expectedDeliveryDate) !== null
 )
 
 // Unit cost is always typed in USD, so other display currencies get a converted preview
 const showConversionHint = computed(() => currentCurrency.value !== 'USD' && unitCostValid.value)
 
 const estimatedTotal = computed(() =>
-  quantityValid.value && unitCostValid.value
-    ? Number(form.quantity) * Number(form.unitCost)
-    : null
+  quantityValid.value && unitCostValid.value ? Number(form.quantity) * Number(form.unitCost) : null
 )
 
 const translateStatus = (status) => {
@@ -271,7 +258,7 @@ const getSubmitErrorMessage = (err) => {
   if (status === 409) return t('purchaseOrder.errors.duplicate')
   // 422 responses carry an array of { loc, msg } validation entries
   if (status === 422 && Array.isArray(detail)) {
-    const messages = detail.map(entry => `${entry.loc?.[entry.loc.length - 1]}: ${entry.msg}`)
+    const messages = detail.map((entry) => `${entry.loc?.[entry.loc.length - 1]}: ${entry.msg}`)
     return `${t('purchaseOrder.errors.validation')} ${messages.join('; ')}`
   }
   return t('purchaseOrder.errors.createFailed')
@@ -300,9 +287,9 @@ const loadPurchaseOrder = async (backlogItemId) => {
   } catch (err) {
     if (startedIn !== session) return
     console.error(err)
-    loadError.value = t(err.response?.status === 404
-      ? 'purchaseOrder.errors.notFound'
-      : 'purchaseOrder.errors.loadFailed')
+    loadError.value = t(
+      err.response?.status === 404 ? 'purchaseOrder.errors.notFound' : 'purchaseOrder.errors.loadFailed'
+    )
   } finally {
     if (startedIn === session) loading.value = false
   }

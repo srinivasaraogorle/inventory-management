@@ -6,7 +6,7 @@
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
-    <div v-else-if="error" class="error">{{ error }}</div>
+    <LoadError v-else-if="error" :message="t('finance.loadError')" @retry="loadData" />
     <div v-else>
       <!-- Revenue & Financial KPIs -->
       <div class="stats-grid-finance">
@@ -40,24 +40,32 @@
         <div class="card-header">
           <h3 class="card-title">{{ t('finance.revenueVsCosts.title') }}</h3>
           <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot revenue-color"></span>{{ t('finance.revenueVsCosts.revenue') }}</span>
-            <span class="legend-item"><span class="legend-dot cost-color"></span>{{ t('finance.revenueVsCosts.costs') }}</span>
+            <span class="legend-item"
+              ><span class="legend-dot revenue-color"></span>{{ t('finance.revenueVsCosts.revenue') }}</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot cost-color"></span>{{ t('finance.revenueVsCosts.costs') }}</span
+            >
           </div>
         </div>
         <div class="chart-container">
           <div class="bar-chart">
             <div class="y-axis">
-              <span>{{ currencySymbol }}{{ maxRevenueValue }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.75) }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.5) }}K</span>
-              <span>{{ currencySymbol }}{{ Math.round(maxRevenueValue * 0.25) }}K</span>
-              <span>{{ currencySymbol }}0</span>
+              <span v-for="tick in revenueScale.ticks" :key="tick">{{ formatTick(tick) }}</span>
             </div>
             <div class="chart-area">
               <div v-for="month in monthlyRevenue" :key="month.month" class="bar-group-revenue">
                 <div class="revenue-bars">
-                  <div class="revenue-bar" :style="{ height: getRevenueBarHeight(month.revenue) + '%' }" :title="`Revenue: ${currencySymbol}${month.revenue.toLocaleString()}`"></div>
-                  <div class="cost-bar" :style="{ height: getRevenueBarHeight(month.costs) + '%' }" :title="`Costs: ${currencySymbol}${month.costs.toLocaleString()}`"></div>
+                  <div
+                    class="revenue-bar"
+                    :style="{ height: getRevenueBarHeight(month.revenue) + '%' }"
+                    :title="`${t('finance.revenueVsCosts.revenue')}: ${formatCurrency(month.revenue)}`"
+                  ></div>
+                  <div
+                    class="cost-bar"
+                    :style="{ height: getRevenueBarHeight(month.costs) + '%' }"
+                    :title="`${t('finance.revenueVsCosts.costs')}: ${formatCurrency(month.costs)}`"
+                  ></div>
                 </div>
                 <span class="bar-label">{{ translateMonth(month.month) }}</span>
               </div>
@@ -71,29 +79,48 @@
         <div class="card-header">
           <h3 class="card-title">{{ t('finance.monthlyCostFlow.title') }}</h3>
           <div class="chart-legend">
-            <span class="legend-item"><span class="legend-dot procurement"></span>{{ t('finance.monthlyCostFlow.procurement') }}</span>
-            <span class="legend-item"><span class="legend-dot operational"></span>{{ t('finance.monthlyCostFlow.operational') }}</span>
-            <span class="legend-item"><span class="legend-dot labor"></span>{{ t('finance.monthlyCostFlow.labor') }}</span>
-            <span class="legend-item"><span class="legend-dot overhead"></span>{{ t('finance.monthlyCostFlow.overhead') }}</span>
+            <span class="legend-item"
+              ><span class="legend-dot procurement"></span>{{ t('finance.monthlyCostFlow.procurement') }}</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot operational"></span>{{ t('finance.monthlyCostFlow.operational') }}</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot labor"></span>{{ t('finance.monthlyCostFlow.labor') }}</span
+            >
+            <span class="legend-item"
+              ><span class="legend-dot overhead"></span>{{ t('finance.monthlyCostFlow.overhead') }}</span
+            >
           </div>
         </div>
         <div class="chart-container">
           <div class="bar-chart">
             <div class="y-axis">
-              <span>{{ currencySymbol }}25K</span>
-              <span>{{ currencySymbol }}20K</span>
-              <span>{{ currencySymbol }}15K</span>
-              <span>{{ currencySymbol }}10K</span>
-              <span>{{ currencySymbol }}5K</span>
-              <span>{{ currencySymbol }}0</span>
+              <span v-for="tick in costScale.ticks" :key="tick">{{ formatTick(tick) }}</span>
             </div>
             <div class="chart-area">
               <div v-for="month in monthlySpending" :key="month.month" class="bar-group">
                 <div class="stacked-bar" @click="showCostDetail(month)">
-                  <div class="bar-segment procurement" :style="{ height: getBarHeight(month.procurement) + '%' }" :title="`Procurement: ${currencySymbol}${month.procurement.toLocaleString()}`"></div>
-                  <div class="bar-segment operational" :style="{ height: getBarHeight(month.operational) + '%' }" :title="`Operational: ${currencySymbol}${month.operational.toLocaleString()}`"></div>
-                  <div class="bar-segment labor" :style="{ height: getBarHeight(month.labor) + '%' }" :title="`Labor: ${currencySymbol}${month.labor.toLocaleString()}`"></div>
-                  <div class="bar-segment overhead" :style="{ height: getBarHeight(month.overhead) + '%' }" :title="`Overhead: ${currencySymbol}${month.overhead.toLocaleString()}`"></div>
+                  <div
+                    class="bar-segment procurement"
+                    :style="{ height: getBarHeight(month.procurement) + '%' }"
+                    :title="`${t('finance.monthlyCostFlow.procurement')}: ${formatCurrency(month.procurement)}`"
+                  ></div>
+                  <div
+                    class="bar-segment operational"
+                    :style="{ height: getBarHeight(month.operational) + '%' }"
+                    :title="`${t('finance.monthlyCostFlow.operational')}: ${formatCurrency(month.operational)}`"
+                  ></div>
+                  <div
+                    class="bar-segment labor"
+                    :style="{ height: getBarHeight(month.labor) + '%' }"
+                    :title="`${t('finance.monthlyCostFlow.labor')}: ${formatCurrency(month.labor)}`"
+                  ></div>
+                  <div
+                    class="bar-segment overhead"
+                    :style="{ height: getBarHeight(month.overhead) + '%' }"
+                    :title="`${t('finance.monthlyCostFlow.overhead')}: ${formatCurrency(month.overhead)}`"
+                  ></div>
                 </div>
                 <span class="bar-label">{{ translateMonth(month.month) }}</span>
               </div>
@@ -112,7 +139,7 @@
             <div v-for="category in categorySpending" :key="category.category" class="category-item">
               <div class="category-info">
                 <div class="category-name">{{ translateCategory(category.category) }}</div>
-                <div class="category-amount">{{ currencySymbol }}{{ category.amount.toLocaleString() }}</div>
+                <div class="category-amount">{{ formatCurrency(category.amount) }}</div>
               </div>
               <div class="category-bar-container">
                 <div class="category-bar" :style="{ width: category.percentage + '%' }"></div>
@@ -154,7 +181,7 @@
                   <td class="transaction-description">{{ transaction.description }}</td>
                   <td class="transaction-vendor">{{ transaction.vendor }}</td>
                   <td class="transaction-date">{{ formatDateShort(transaction.date) }}</td>
-                  <td class="transaction-amount text-right">{{ currencySymbol }}{{ transaction.amount.toLocaleString() }}</td>
+                  <td class="transaction-amount text-right">{{ formatAmount(transaction.amount) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -163,11 +190,7 @@
       </div>
     </div>
 
-    <CostDetailModal
-      :is-open="showCostModal"
-      :cost-data="selectedCostData"
-      @close="showCostModal = false"
-    />
+    <CostDetailModal :is-open="showCostModal" :cost-data="selectedCostData" @close="showCostModal = false" />
   </div>
 </template>
 
@@ -176,18 +199,25 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
-import { formatCurrency as formatCurrencyUtil } from '../utils/currency'
+import {
+  formatCompactCurrency,
+  formatCurrency as formatCurrencyUtil,
+  formatCurrencyWithDecimals
+} from '../utils/currency'
+import { buildAxisScale } from '../utils/chart'
+import { parseLocalDate } from '../utils/date'
+import { useLatestLoad } from '../composables/useLatestLoad'
+import LoadError from '../components/LoadError.vue'
 import CostDetailModal from '../components/CostDetailModal.vue'
 
 export default {
   name: 'Spending',
   components: {
-    CostDetailModal
+    CostDetailModal,
+    LoadError
   },
   setup() {
     const { t, currentCurrency } = useI18n()
-    const loading = ref(true)
-    const error = ref(null)
     const allMonthlySpending = ref([])
     const allCategorySpending = ref([])
     const allTransactions = ref([])
@@ -214,12 +244,21 @@ export default {
 
       // Extract month name from YYYY-MM format
       const monthMap = {
-        '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
-        '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug',
-        '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
+        '01': 'Jan',
+        '02': 'Feb',
+        '03': 'Mar',
+        '04': 'Apr',
+        '05': 'May',
+        '06': 'Jun',
+        '07': 'Jul',
+        '08': 'Aug',
+        '09': 'Sep',
+        10: 'Oct',
+        11: 'Nov',
+        12: 'Dec'
       }
       const selectedMonth = monthMap[selectedPeriod.value.split('-')[1]]
-      return allMonthlySpending.value.filter(m => m.month === selectedMonth)
+      return allMonthlySpending.value.filter((m) => m.month === selectedMonth)
     })
 
     const categorySpending = computed(() => {
@@ -231,10 +270,9 @@ export default {
         return allTransactions.value
       }
       // Filter transactions by selected month
-      return allTransactions.value.filter(t => {
-        const transactionMonth = new Date(t.date).toISOString().slice(0, 7)
-        return transactionMonth === selectedPeriod.value
-      })
+      // Compare the YYYY-MM prefix of the date string: converting through Date and toISOString()
+      // shifts dates near a month boundary into the neighbouring month in some time zones
+      return allTransactions.value.filter((transaction) => transaction.date?.slice(0, 7) === selectedPeriod.value)
     })
 
     const summary = computed(() => {
@@ -243,12 +281,15 @@ export default {
         return summaryData.value
       }
 
-      const totals = filteredMonthlySpending.value.reduce((acc, month) => ({
-        procurement: acc.procurement + month.procurement,
-        operational: acc.operational + month.operational,
-        labor: acc.labor + month.labor,
-        overhead: acc.overhead + month.overhead
-      }), { procurement: 0, operational: 0, labor: 0, overhead: 0 })
+      const totals = filteredMonthlySpending.value.reduce(
+        (acc, month) => ({
+          procurement: acc.procurement + month.procurement,
+          operational: acc.operational + month.operational,
+          labor: acc.labor + month.labor,
+          overhead: acc.overhead + month.overhead
+        }),
+        { procurement: 0, operational: 0, labor: 0, overhead: 0 }
+      )
 
       return {
         total_procurement_cost: totals.procurement,
@@ -269,10 +310,8 @@ export default {
       }
 
       // Filter orders by selected month
-      return allOrders.value.filter(order => {
-        const orderMonth = new Date(order.order_date).toISOString().slice(0, 7)
-        return orderMonth === selectedPeriod.value
-      })
+      // String comparison for the same time zone reason as the transactions above
+      return allOrders.value.filter((order) => order.order_date?.slice(0, 7) === selectedPeriod.value)
     })
 
     // Revenue metrics from filtered orders
@@ -291,10 +330,12 @@ export default {
 
     // Total costs from summary
     const totalCosts = computed(() => {
-      return summary.value.total_procurement_cost +
-             summary.value.total_operational_cost +
-             summary.value.total_labor_cost +
-             summary.value.total_overhead
+      return (
+        summary.value.total_procurement_cost +
+        summary.value.total_operational_cost +
+        summary.value.total_labor_cost +
+        summary.value.total_overhead
+      )
     })
 
     // Net profit
@@ -313,14 +354,14 @@ export default {
       const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
       // Initialize all months
-      const revenueByMonth = monthNames.map(month => ({
+      const revenueByMonth = monthNames.map((month) => ({
         month,
         revenue: 0,
         costs: 0
       }))
 
       // Calculate revenue from orders
-      allOrders.value.forEach(order => {
+      allOrders.value.forEach((order) => {
         const orderDate = new Date(order.order_date)
         const monthIndex = orderDate.getMonth()
         if (monthIndex >= 0 && monthIndex < 12) {
@@ -329,46 +370,54 @@ export default {
       })
 
       // Add costs from spending data
-      allMonthlySpending.value.forEach(spending => {
+      allMonthlySpending.value.forEach((spending) => {
         const monthIndex = monthNames.indexOf(spending.month)
         if (monthIndex >= 0) {
-          revenueByMonth[monthIndex].costs = spending.procurement + spending.operational + spending.labor + spending.overhead
+          revenueByMonth[monthIndex].costs =
+            spending.procurement + spending.operational + spending.labor + spending.overhead
         }
       })
 
       return revenueByMonth
     })
 
-    // Max value for chart scaling
-    const maxRevenueValue = computed(() => {
-      const maxRevenue = Math.max(...monthlyRevenue.value.map(m => m.revenue))
-      const maxCost = Math.max(...monthlyRevenue.value.map(m => m.costs))
-      const max = Math.max(maxRevenue, maxCost)
-      return Math.ceil(max / 1000) // Return in K
-    })
+    // Y axis scales, derived from the data so bars always fit the chart
+    const revenueScale = computed(() =>
+      buildAxisScale(
+        monthlyRevenue.value.flatMap((m) => [m.revenue, m.costs]),
+        4
+      )
+    )
 
-    const loadData = async () => {
-      try {
-        loading.value = true
-        const [summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes] = await Promise.all([
+    // Cost bars are stacked, so the scale has to cover each month's total
+    const costScale = computed(() =>
+      buildAxisScale(
+        monthlySpending.value.map((m) => m.procurement + m.operational + m.labor + m.overhead),
+        5
+      )
+    )
+
+    const {
+      loading,
+      error,
+      load: loadData
+    } = useLatestLoad(
+      () =>
+        Promise.all([
           api.getSpendingSummary(),
           api.getMonthlySpending(),
           api.getCategorySpending(),
           api.getTransactions(),
           api.getOrders()
-        ])
-
+        ]),
+      ([summaryRes, monthlyRes, categoryRes, transactionsRes, ordersRes]) => {
         summaryData.value = summaryRes
         allMonthlySpending.value = monthlyRes
         allCategorySpending.value = categoryRes
         allTransactions.value = transactionsRes
         allOrders.value = ordersRes
-      } catch (err) {
-        error.value = 'Failed to load financial data: ' + err.message
-      } finally {
-        loading.value = false
       }
-    }
+    )
 
     // Watch for period filter changes
     watch([selectedPeriod], () => {
@@ -379,19 +428,15 @@ export default {
       return formatCurrencyUtil(value, currentCurrency.value)
     }
 
-    const currencySymbol = computed(() => {
-      return currentCurrency.value === 'JPY' ? '¥' : '$'
-    })
+    // Transaction amounts can carry cents
+    const formatAmount = (value) => formatCurrencyWithDecimals(value, currentCurrency.value, 2)
 
-    const getBarHeight = (value) => {
-      const maxValue = 25000
-      return (value / maxValue) * 100
-    }
+    // Three decimals so that ticks such as 1.875 are not rounded to a misleading value
+    const formatTick = (value) => formatCompactCurrency(value, currentCurrency.value, 3)
 
-    const getRevenueBarHeight = (value) => {
-      const maxValue = maxRevenueValue.value * 1000
-      return (value / maxValue) * 100
-    }
+    const getBarHeight = (value) => (value / costScale.value.max) * 100
+
+    const getRevenueBarHeight = (value) => (value / revenueScale.value.max) * 100
 
     const formatDate = (dateString) => {
       return new Date(dateString).toLocaleDateString('en-US', {
@@ -401,7 +446,9 @@ export default {
     }
 
     const formatDateShort = (dateString) => {
-      const date = new Date(dateString)
+      // Transaction dates are date-only, so they must be read as local calendar dates
+      const date = parseLocalDate(dateString)
+      if (!date) return '-'
       const month = (date.getMonth() + 1).toString().padStart(2, '0')
       const day = date.getDate().toString().padStart(2, '0')
       const year = date.getFullYear().toString().slice(-2)
@@ -410,18 +457,18 @@ export default {
 
     const translateMonth = (month) => {
       const monthMap = {
-        'Jan': t('months.jan'),
-        'Feb': t('months.feb'),
-        'Mar': t('months.mar'),
-        'Apr': t('months.apr'),
-        'May': t('months.may'),
-        'Jun': t('months.jun'),
-        'Jul': t('months.jul'),
-        'Aug': t('months.aug'),
-        'Sep': t('months.sep'),
-        'Oct': t('months.oct'),
-        'Nov': t('months.nov'),
-        'Dec': t('months.dec')
+        Jan: t('months.jan'),
+        Feb: t('months.feb'),
+        Mar: t('months.mar'),
+        Apr: t('months.apr'),
+        May: t('months.may'),
+        Jun: t('months.jun'),
+        Jul: t('months.jul'),
+        Aug: t('months.aug'),
+        Sep: t('months.sep'),
+        Oct: t('months.oct'),
+        Nov: t('months.nov'),
+        Dec: t('months.dec')
       }
       return monthMap[month] || month
     }
@@ -430,17 +477,17 @@ export default {
       // First try spending categories
       const spendingCategoryMap = {
         'Raw Materials': t('spendingCategories.rawMaterials'),
-        'Components': t('spendingCategories.components'),
-        'Equipment': t('spendingCategories.equipment'),
-        'Consumables': t('spendingCategories.consumables')
+        Components: t('spendingCategories.components'),
+        Equipment: t('spendingCategories.equipment'),
+        Consumables: t('spendingCategories.consumables')
       }
 
       // Then try product categories
       const productCategoryMap = {
         'Circuit Boards': t('categories.circuitBoards'),
-        'Sensors': t('categories.sensors'),
-        'Actuators': t('categories.actuators'),
-        'Controllers': t('categories.controllers'),
+        Sensors: t('categories.sensors'),
+        Actuators: t('categories.actuators'),
+        Controllers: t('categories.controllers'),
         'Power Supplies': t('categories.powerSupplies')
       }
 
@@ -449,7 +496,18 @@ export default {
 
     const handleTransactionClick = (transaction) => {
       console.log('Transaction clicked:', transaction)
-      alert(`Transaction Details:\n\nID: ${transaction.id}\nDescription: ${transaction.description}\nVendor: ${transaction.vendor}\nDate: ${formatDateShort(transaction.date)}\nAmount: $${transaction.amount.toLocaleString()}`)
+      const field = (key, value) => `${t(`finance.transactions.${key}`)}: ${value}`
+      alert(
+        [
+          t('finance.transactions.detailsTitle'),
+          '',
+          field('id', transaction.id),
+          field('description', transaction.description),
+          field('vendor', transaction.vendor),
+          field('date', formatDateShort(transaction.date)),
+          field('amount', formatAmount(transaction.amount))
+        ].join('\n')
+      )
     }
 
     const showCostDetail = (monthData) => {
@@ -472,9 +530,12 @@ export default {
       netProfit,
       profitMargin,
       monthlyRevenue,
-      maxRevenueValue,
+      revenueScale,
+      costScale,
+      formatTick,
+      formatAmount,
+      loadData,
       formatCurrency,
-      currencySymbol,
       getBarHeight,
       getRevenueBarHeight,
       formatDate,
@@ -536,12 +597,24 @@ export default {
   border-radius: 3px;
 }
 
-.legend-dot.procurement { background: #3b82f6; }
-.legend-dot.operational { background: #8b5cf6; }
-.legend-dot.labor { background: #10b981; }
-.legend-dot.overhead { background: #f59e0b; }
-.legend-dot.revenue-color { background: #0f172a; }
-.legend-dot.cost-color { background: #ef4444; }
+.legend-dot.procurement {
+  background: #3b82f6;
+}
+.legend-dot.operational {
+  background: #8b5cf6;
+}
+.legend-dot.labor {
+  background: #10b981;
+}
+.legend-dot.overhead {
+  background: #f59e0b;
+}
+.legend-dot.revenue-color {
+  background: #0f172a;
+}
+.legend-dot.cost-color {
+  background: #ef4444;
+}
 
 .stats-grid-finance {
   display: grid;
@@ -587,7 +660,8 @@ export default {
   padding-bottom: 2rem;
 }
 
-.revenue-bar, .cost-bar {
+.revenue-bar,
+.cost-bar {
   width: 50%;
   max-width: 30px;
   border-radius: 6px 6px 0 0;
@@ -604,7 +678,8 @@ export default {
   background: #ef4444;
 }
 
-.revenue-bar:hover, .cost-bar:hover {
+.revenue-bar:hover,
+.cost-bar:hover {
   opacity: 0.8;
   transform: scaleY(1.05);
 }
@@ -623,6 +698,10 @@ export default {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  /* Ends the axis at the bar baseline: 2rem bar padding plus the 1.5rem month label below it.
+     The zero line height centres each tick text exactly on its value */
+  padding-bottom: 3.5rem;
+  line-height: 0;
   padding-right: 1rem;
   font-size: 0.75rem;
   color: #94a3b8;
@@ -676,10 +755,18 @@ export default {
   border-radius: 6px 6px 0 0;
 }
 
-.bar-segment.procurement { background: #3b82f6; }
-.bar-segment.operational { background: #8b5cf6; }
-.bar-segment.labor { background: #10b981; }
-.bar-segment.overhead { background: #f59e0b; }
+.bar-segment.procurement {
+  background: #3b82f6;
+}
+.bar-segment.operational {
+  background: #8b5cf6;
+}
+.bar-segment.labor {
+  background: #10b981;
+}
+.bar-segment.overhead {
+  background: #f59e0b;
+}
 
 .bar-segment:hover {
   opacity: 0.8;
@@ -687,6 +774,7 @@ export default {
 
 .bar-label {
   margin-top: 0.5rem;
+  line-height: 1rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: #64748b;

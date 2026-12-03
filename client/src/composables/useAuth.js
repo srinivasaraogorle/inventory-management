@@ -10,6 +10,48 @@ const baseUserData = {
   joinDate: '2022-03-15'
 }
 
+// Built-in tasks. They exist only in the frontend, so their state lives here: a single list
+// for both languages, which keeps completions and deletions when the locale changes
+const builtInTasks = ref([
+  {
+    id: 1,
+    titles: { en: 'Review Q4 inventory levels', ja: '第4四半期の在庫レベルを確認' },
+    priority: 'high',
+    dueDate: '2025-10-08',
+    status: 'pending'
+  },
+  {
+    id: 2,
+    titles: { en: 'Approve Tokyo warehouse orders', ja: '東京倉庫の注文を承認' },
+    priority: 'medium',
+    dueDate: '2025-10-06',
+    status: 'pending'
+  },
+  {
+    id: 3,
+    titles: { en: 'Update reorder points for Circuit Boards', ja: '回路基板の再注文点を更新' },
+    priority: 'medium',
+    dueDate: '2025-10-10',
+    status: 'pending'
+  },
+  {
+    id: 4,
+    titles: { en: 'Review monthly spending report', ja: '月次支出レポートを確認' },
+    priority: 'low',
+    dueDate: '2025-10-15',
+    status: 'pending'
+  }
+])
+
+const toggleBuiltInTask = (taskId) => {
+  const task = builtInTasks.value.find((t) => t.id === taskId)
+  if (task) task.status = task.status === 'pending' ? 'completed' : 'pending'
+}
+
+const deleteBuiltInTask = (taskId) => {
+  builtInTasks.value = builtInTasks.value.filter((t) => t.id !== taskId)
+}
+
 // Mock current user data with language-aware fields
 const createCurrentUser = () => {
   const { currentLocale } = useI18n()
@@ -23,65 +65,11 @@ const createCurrentUser = () => {
       jobTitle: isJapanese ? 'オペレーションマネージャー' : 'Operations Manager',
       department: isJapanese ? 'サプライチェーン運営部' : 'Supply Chain Operations',
       location: isJapanese ? 'サンフランシスコ' : 'San Francisco',
-      tasks: isJapanese ? [
-        {
-          id: 1,
-          title: '第4四半期の在庫レベルを確認',
-          priority: 'high',
-          dueDate: '2025-10-08',
-          status: 'pending'
-        },
-        {
-          id: 2,
-          title: '東京倉庫の注文を承認',
-          priority: 'medium',
-          dueDate: '2025-10-06',
-          status: 'pending'
-        },
-        {
-          id: 3,
-          title: '回路基板の再注文点を更新',
-          priority: 'medium',
-          dueDate: '2025-10-10',
-          status: 'pending'
-        },
-        {
-          id: 4,
-          title: '月次支出レポートを確認',
-          priority: 'low',
-          dueDate: '2025-10-15',
-          status: 'pending'
-        }
-      ] : [
-        {
-          id: 1,
-          title: 'Review Q4 inventory levels',
-          priority: 'high',
-          dueDate: '2025-10-08',
-          status: 'pending'
-        },
-        {
-          id: 2,
-          title: 'Approve Tokyo warehouse orders',
-          priority: 'medium',
-          dueDate: '2025-10-06',
-          status: 'pending'
-        },
-        {
-          id: 3,
-          title: 'Update reorder points for Circuit Boards',
-          priority: 'medium',
-          dueDate: '2025-10-10',
-          status: 'pending'
-        },
-        {
-          id: 4,
-          title: 'Review monthly spending report',
-          priority: 'low',
-          dueDate: '2025-10-15',
-          status: 'pending'
-        }
-      ]
+      // Read-only view in the current language; change tasks through the functions above
+      tasks: builtInTasks.value.map(({ titles, ...task }) => ({
+        ...task,
+        title: isJapanese ? titles.ja : titles.en
+      }))
     }
   })
 }
@@ -100,13 +88,15 @@ export function useAuth() {
   const getInitials = (name) => {
     return name
       .split(' ')
-      .map(n => n[0])
+      .map((n) => n[0])
       .join('')
       .toUpperCase()
   }
 
   return {
     currentUser,
+    toggleBuiltInTask,
+    deleteBuiltInTask,
     isAuthenticated,
     logout,
     getInitials

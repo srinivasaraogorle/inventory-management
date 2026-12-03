@@ -25,12 +25,11 @@
           <router-link to="/restocking" :class="{ active: $route.path === '/restocking' }">
             {{ t('nav.restocking') }}
           </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
+          <router-link to="/reports" :class="{ active: $route.path === '/reports' }"> Reports </router-link>
         </nav>
         <LanguageSwitcher />
         <ProfileMenu
+          :pending-task-count="pendingTaskCount"
           @show-profile-details="showProfileDetails = true"
           @show-tasks="showTasks = true"
         />
@@ -41,15 +40,13 @@
       <router-view />
     </main>
 
-    <ProfileDetailsModal
-      :is-open="showProfileDetails"
-      @close="showProfileDetails = false"
-    />
+    <ProfileDetailsModal :is-open="showProfileDetails" @close="showProfileDetails = false" />
 
     <TasksModal
       :is-open="showTasks"
       :tasks="tasks"
-      @close="showTasks = false"
+      :error="taskError"
+      @close="closeTasks"
       @add-task="addTask"
       @delete-task="deleteTask"
       @toggle-task="toggleTask"
@@ -78,7 +75,7 @@ export default {
     LanguageSwitcher
   },
   setup() {
-    const { currentUser } = useAuth()
+    const { currentUser, toggleBuiltInTask, deleteBuiltInTask } = useAuth()
     const { t } = useI18n()
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
@@ -97,55 +94,63 @@ export default {
       }
     }
 
-    const addTask = async (taskData) => {
+    const pendingTaskCount = computed(() => tasks.value.filter((task) => task.status === 'pending').length)
+
+    // Translation key of the last failed task action, shown in the tasks modal
+    const taskError = ref(null)
+
+    const closeTasks = () => {
+      showTasks.value = false
+      taskError.value = null
+    }
+
+    // Built-in tasks have local state only; all other ids belong to the API
+    const isBuiltInTask = (taskId) => currentUser.value.tasks.some((task) => task.id === taskId)
+
+    const addTask = async (taskData, done) => {
+      taskError.value = null
       try {
         const newTask = await api.createTask(taskData)
         // Add new task to the beginning of the array
         apiTasks.value.unshift(newTask)
+        done(true)
       } catch (err) {
         console.error('Failed to add task:', err)
+        taskError.value = 'tasks.errors.add'
+        done(false)
       }
     }
 
     const deleteTask = async (taskId) => {
+      taskError.value = null
+      if (isBuiltInTask(taskId)) {
+        deleteBuiltInTask(taskId)
+        return
+      }
       try {
-        // Check if it's a mock task (from currentUser)
-        const isMockTask = currentUser.value.tasks.some(t => t.id === taskId)
-
-        if (isMockTask) {
-          // Remove from mock tasks
-          const index = currentUser.value.tasks.findIndex(t => t.id === taskId)
-          if (index !== -1) {
-            currentUser.value.tasks.splice(index, 1)
-          }
-        } else {
-          // Remove from API tasks
-          await api.deleteTask(taskId)
-          apiTasks.value = apiTasks.value.filter(t => t.id !== taskId)
-        }
+        await api.deleteTask(taskId)
+        apiTasks.value = apiTasks.value.filter((t) => t.id !== taskId)
       } catch (err) {
         console.error('Failed to delete task:', err)
+        taskError.value = 'tasks.errors.delete'
       }
     }
 
     const toggleTask = async (taskId) => {
+      taskError.value = null
+      if (isBuiltInTask(taskId)) {
+        toggleBuiltInTask(taskId)
+        return
+      }
       try {
-        // Check if it's a mock task (from currentUser)
-        const mockTask = currentUser.value.tasks.find(t => t.id === taskId)
-
-        if (mockTask) {
-          // Toggle mock task status
-          mockTask.status = mockTask.status === 'pending' ? 'completed' : 'pending'
-        } else {
-          // Toggle API task
-          const updatedTask = await api.toggleTask(taskId)
-          const index = apiTasks.value.findIndex(t => t.id === taskId)
-          if (index !== -1) {
-            apiTasks.value[index] = updatedTask
-          }
+        const updatedTask = await api.toggleTask(taskId)
+        const index = apiTasks.value.findIndex((t) => t.id === taskId)
+        if (index !== -1) {
+          apiTasks.value[index] = updatedTask
         }
       } catch (err) {
         console.error('Failed to toggle task:', err)
+        taskError.value = 'tasks.errors.toggle'
       }
     }
 
@@ -156,6 +161,9 @@ export default {
       showProfileDetails,
       showTasks,
       tasks,
+      pendingTaskCount,
+      taskError,
+      closeTasks,
       addTask,
       deleteTask,
       toggleTask
@@ -172,7 +180,16 @@ export default {
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
   background: #f8fafc;
   color: #1e293b;
   -webkit-font-smoothing: antialiased;
