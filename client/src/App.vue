@@ -22,6 +22,9 @@
           <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
             {{ t('nav.demandForecast') }}
           </router-link>
+          <router-link to="/restocking" :class="{ active: $route.path === '/restocking' }">
+            {{ t('nav.restocking') }}
+          </router-link>
           <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
             Reports
           </router-link>
@@ -236,7 +239,9 @@ body {
 }
 
 .nav-tabs a {
-  padding: 0.625rem 1.25rem;
+  padding: 0.625rem 0.75rem;
+  /* Labels such as "Demand Forecast" must not wrap inside the fixed-height bar */
+  white-space: nowrap;
   color: #64748b;
   text-decoration: none;
   font-weight: 500;
@@ -264,6 +269,19 @@ body {
   right: 0;
   height: 2px;
   background: #2563eb;
+}
+
+/* Seven tabs plus the logo, language and profile controls do not fit on narrower
+   desktops (around 1280px), so drop the subtitle and tighten the tabs there */
+@media (max-width: 1520px) {
+  .subtitle {
+    display: none;
+  }
+
+  .nav-tabs a {
+    padding: 0.625rem 0.625rem;
+    font-size: 0.875rem;
+  }
 }
 
 .main-content {

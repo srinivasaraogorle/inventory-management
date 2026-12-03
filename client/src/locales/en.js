@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -105,6 +106,12 @@ export default {
   orders: {
     title: 'Orders',
     description: 'View and manage customer orders',
+    submitted: {
+      title: 'Submitted Orders',
+      empty: 'No restocking orders submitted yet.',
+      loadError: 'Failed to load submitted orders',
+      leadTime: 'Lead Time'
+    },
     allOrders: 'All Orders',
     totalOrders: 'Total Orders',
     totalRevenue: 'Total Revenue',
@@ -188,6 +195,40 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Set a budget and order stock to cover forecasted demand growth.',
+    filtersNote: 'Global filters do not apply here: demand forecasts have no warehouse or category.',
+    budgetLabel: 'Available Budget',
+    budget: 'Budget',
+    orderCost: 'Order Cost',
+    remaining: 'Remaining',
+    longestLeadTime: 'Longest Lead Time',
+    recommended: 'Recommended Items',
+    empty: 'No items fit within this budget. Increase the budget to see recommendations.',
+    partial: 'Partial: {quantity} of {needed}',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    success: 'Order {number} submitted.',
+    viewOrders: 'View in Orders',
+    loadError: 'Failed to load recommendations',
+    submitError: 'Failed to place order',
+    retry: 'Retry',
+    days: '{count} days',
+    table: {
+      item: 'Item',
+      sku: 'SKU',
+      trend: 'Trend',
+      currentDemand: 'Current Demand',
+      forecast: 'Forecast',
+      quantity: 'Order Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -200,6 +241,7 @@ export default {
 
   // Statuses
   status: {
+    submitted: 'Submitted',
     delivered: 'Delivered',
     shipped: 'Shipped',
     processing: 'Processing',

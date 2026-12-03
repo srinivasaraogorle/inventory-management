@@ -6,6 +6,7 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '在庫補充',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -105,6 +106,12 @@ export default {
   orders: {
     title: '注文',
     description: '顧客注文の表示と管理',
+    submitted: {
+      title: '提出済み注文',
+      empty: '提出された補充注文はまだありません。',
+      loadError: '提出済み注文の読み込みに失敗しました',
+      leadTime: 'リードタイム'
+    },
     allOrders: 'すべての注文',
     totalOrders: '総注文数',
     totalRevenue: '総収益',
@@ -188,6 +195,40 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: '在庫補充',
+    description: '予算を設定し、需要の伸びに対応する在庫を発注します。',
+    filtersNote: '需要予測には倉庫とカテゴリがないため、共通フィルターは適用されません。',
+    budgetLabel: '利用可能な予算',
+    budget: '予算',
+    orderCost: '注文金額',
+    remaining: '残額',
+    longestLeadTime: '最長リードタイム',
+    recommended: '推奨品目',
+    empty: 'この予算内で発注できる品目がありません。予算を増やすと推奨品目が表示されます。',
+    partial: '一部: {needed}中{quantity}',
+    placeOrder: '注文する',
+    placing: '注文中...',
+    success: '注文 {number} を提出しました。',
+    viewOrders: '注文画面で確認',
+    loadError: '推奨品目の読み込みに失敗しました',
+    submitError: '注文に失敗しました',
+    retry: '再試行',
+    days: '{count}日',
+    table: {
+      item: '品目',
+      sku: 'SKU',
+      trend: '傾向',
+      currentDemand: '現在の需要',
+      forecast: '予測',
+      quantity: '発注数',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム'
+    }
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -200,6 +241,7 @@ export default {
 
   // Statuses
   status: {
+    submitted: '提出済み',
     delivered: '配達済み',
     shipped: '出荷済み',
     processing: '処理中',
@@ -328,6 +370,13 @@ export default {
 
   // Product Names
   productNames: {
+    'Industrial Widget Type A': '産業用ウィジェットA型',
+    'Steel Bearing Assembly': '鋼製ベアリング組立品',
+    'High-Temperature Gasket': '耐熱ガスケット',
+    'Electric Motor 5HP': '電動モーター5HP',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Pressure Relief Valve': '圧力逃し弁',
+    'Logic Controller Board': 'ロジックコントローラー基板',
     'Single Layer PCB Assembly': '単層PCB組立',
     'Dual Layer PCB Assembly': '二層PCB組立',
     'Multi Layer PCB Assembly': '多層PCB組立',
