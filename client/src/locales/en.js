@@ -56,7 +56,10 @@ export default {
       daysDelayed: 'Days Delayed',
       priority: 'Priority',
       unitsShort: 'units short',
-      days: 'days'
+      days: 'days',
+      actions: 'Actions',
+      createPO: 'Create PO',
+      viewPO: 'View PO'
     },
     topProducts: {
       title: 'Top Products by Revenue',
@@ -182,6 +185,7 @@ export default {
     stableDemand: 'Stable Demand',
     decreasingDemand: 'Decreasing Demand',
     itemsCount: '{count} items',
+    itemCountOne: '{count} item',
     more: 'more...',
     demandForecasts: 'Demand Forecasts',
     table: {
@@ -351,6 +355,44 @@ export default {
     english: 'English',
     japanese: 'Japanese',
     selectLanguage: 'Select Language'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createTitle: 'Create Purchase Order',
+    viewTitle: 'Purchase Order Details',
+    sku: 'SKU',
+    orderId: 'Order ID',
+    quantityNeeded: 'Needed',
+    quantityAvailable: 'Available',
+    shortage: 'Shortage',
+    daysDelayed: 'Days Delayed',
+    supplierName: 'Supplier Name',
+    quantity: 'Quantity',
+    unitCost: 'Unit Cost',
+    unitCostUsd: 'Unit Cost (USD)',
+    convertedUnitCost: 'Approximately {amount}',
+    totalCost: 'Total Cost',
+    expectedDeliveryDate: 'Expected Delivery Date',
+    notes: 'Notes (optional)',
+    noNotes: 'None',
+    poNumber: 'PO Number',
+    status: 'Status',
+    createdDate: 'Created',
+    notAvailable: 'N/A',
+    submit: 'Create Purchase Order',
+    submitting: 'Creating...',
+    statuses: {
+      pending: 'Pending'
+    },
+    errors: {
+      itemNotFound: 'This backlog item no longer exists.',
+      duplicate: 'A purchase order already exists for this item. Reload the page to view it.',
+      validation: 'Please check the form:',
+      createFailed: 'Failed to create the purchase order. Please try again.',
+      notFound: 'No purchase order was found for this item.',
+      loadFailed: 'Failed to load the purchase order.'
+    }
   },
 
   // Common

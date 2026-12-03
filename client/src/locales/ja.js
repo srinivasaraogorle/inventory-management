@@ -56,7 +56,10 @@ export default {
       daysDelayed: '遅延日数',
       priority: '優先度',
       unitsShort: '単位不足',
-      days: '日'
+      days: '日',
+      actions: '操作',
+      createPO: '発注書を作成',
+      viewPO: '発注書を表示'
     },
     topProducts: {
       title: '収益別トップ製品',
@@ -182,6 +185,7 @@ export default {
     stableDemand: '需要安定',
     decreasingDemand: '需要減少',
     itemsCount: '{count}件',
+    itemCountOne: '{count}件',
     more: 'さらに...',
     demandForecasts: '需要予測',
     table: {
@@ -351,6 +355,44 @@ export default {
     english: 'English',
     japanese: '日本語',
     selectLanguage: '言語を選択'
+  },
+
+  // Purchase Orders
+  purchaseOrder: {
+    createTitle: '発注書の作成',
+    viewTitle: '発注書の詳細',
+    sku: 'SKU',
+    orderId: '注文ID',
+    quantityNeeded: '必要数',
+    quantityAvailable: '在庫数',
+    shortage: '不足数',
+    daysDelayed: '遅延日数',
+    supplierName: '仕入先名',
+    quantity: '数量',
+    unitCost: '単価',
+    unitCostUsd: '単価（米ドル）',
+    convertedUnitCost: '約 {amount}',
+    totalCost: '合計金額',
+    expectedDeliveryDate: '納品予定日',
+    notes: '備考（任意）',
+    noNotes: 'なし',
+    poNumber: '発注番号',
+    status: 'ステータス',
+    createdDate: '作成日',
+    notAvailable: '該当なし',
+    submit: '発注書を作成',
+    submitting: '作成中...',
+    statuses: {
+      pending: '保留中'
+    },
+    errors: {
+      itemNotFound: 'このバックログ項目は存在しません。',
+      duplicate: 'この品目の発注書はすでに存在します。表示するにはページを再読み込みしてください。',
+      validation: '入力内容を確認してください：',
+      createFailed: '発注書の作成に失敗しました。もう一度お試しください。',
+      notFound: 'この品目の発注書は見つかりませんでした。',
+      loadFailed: '発注書の読み込みに失敗しました。'
+    }
   },
 
   // Common

@@ -39,5 +39,8 @@ purchase_orders = load_json_file('purchase_orders.json')
 # so the list starts empty and is lost when the server restarts.
 restocking_orders = []
 
+# Tasks created through the API, newest first. In memory only, like restocking_orders.
+tasks = []
+
 # All data is now loaded from JSON files in the data/ directory
 # This allows for easier maintenance and updates of the sample data
